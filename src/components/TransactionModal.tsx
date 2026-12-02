@@ -11,6 +11,8 @@ import {
   ChevronDown,
   AlertTriangle,
   ArrowRightLeft,
+  Mic,
+  MicOff,
 } from 'lucide-react';
 import {
   FinancialAccount,
@@ -30,6 +32,18 @@ import {
 import { CategoryAutocomplete } from './CategoryAutocomplete';
 import { AnalyzerFeedbackCard } from './AnalyzerFeedbackCard';
 import type { AnalyzerFeedbackContext } from '../services/ai/analyzerFeedbackClient';
+
+interface NoteSpeechRecognition {
+  continuous: boolean;
+  interimResults: boolean;
+  lang: string;
+  onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+  onerror: ((event: { error: string }) => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+  abort: () => void;
+}
 
 interface TransactionModalProps {
   isOpen: boolean;
@@ -71,6 +85,98 @@ export function TransactionModal({
   const [toAccountId, setToAccountId] = useState<string>('');
   const [categoryId, setCategoryId] = useState<string>('');
   const [description, setDescription] = useState<string>('');
+  const [noteRecording, setNoteRecording] = useState(false);
+  const [noteSpeechError, setNoteSpeechError] = useState('');
+  const noteRecognitionRef = useRef<NoteSpeechRecognition | null>(null);
+  const noteActiveRef = useRef(false);
+  const noteAcceptResultsRef = useRef(false);
+  const noteBaseRef = useRef('');
+  const noteLatestRef = useRef('');
+  const noteRestartRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const stopNoteRecording = (abort = false) => {
+    noteActiveRef.current = false;
+    if (abort) noteAcceptResultsRef.current = false;
+    if (noteRestartRef.current) clearTimeout(noteRestartRef.current);
+    noteRestartRef.current = null;
+    setNoteRecording(false);
+    try {
+      if (abort) noteRecognitionRef.current?.abort();
+      else noteRecognitionRef.current?.stop();
+    } catch { /* Already stopped. */ }
+  };
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const speechWindow = window as unknown as {
+      SpeechRecognition?: new () => NoteSpeechRecognition;
+      webkitSpeechRecognition?: new () => NoteSpeechRecognition;
+    };
+    const SpeechRecognition = speechWindow.SpeechRecognition || speechWindow.webkitSpeechRecognition;
+    if (!SpeechRecognition) return;
+    const recognition = new SpeechRecognition();
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    recognition.lang = isAr ? 'ar-EG' : 'en-US';
+    noteRecognitionRef.current = recognition;
+    const restart = () => {
+      if (!noteActiveRef.current || noteRecognitionRef.current !== recognition) return;
+      try { recognition.start(); }
+      catch {
+        noteActiveRef.current = false;
+        setNoteRecording(false);
+        setNoteSpeechError(isAr ? 'تعذر تشغيل الميكروفون. حاول مرة أخرى.' : 'Could not start the microphone. Please try again.');
+      }
+    };
+    recognition.onresult = event => {
+      if (noteRecognitionRef.current !== recognition || !noteAcceptResultsRef.current) return;
+      const segment = Array.from(event.results, result => result[0]?.transcript?.trim() || '').filter(Boolean).join(' ');
+      noteLatestRef.current = segment;
+      setDescription([noteBaseRef.current, segment].filter(Boolean).join(' ').slice(0, 150));
+    };
+    recognition.onerror = event => {
+      if (['not-allowed', 'service-not-allowed', 'audio-capture', 'language-not-supported'].includes(event.error)) {
+        noteActiveRef.current = false;
+        setNoteRecording(false);
+        setNoteSpeechError(isAr ? 'تعذر استخدام الميكروفون. تأكد من السماح به في المتصفح.' : 'Microphone unavailable. Check your browser permissions.');
+      }
+    };
+    recognition.onend = () => {
+      if (noteRecognitionRef.current !== recognition) return;
+      noteBaseRef.current = [noteBaseRef.current, noteLatestRef.current].filter(Boolean).join(' ').slice(0, 150);
+      noteLatestRef.current = '';
+      if (noteActiveRef.current && noteBaseRef.current.length < 150) noteRestartRef.current = setTimeout(restart, 200);
+      else { noteActiveRef.current = false; setNoteRecording(false); }
+    };
+    return () => {
+      noteActiveRef.current = false;
+      if (noteRestartRef.current) clearTimeout(noteRestartRef.current);
+      if (noteRecognitionRef.current === recognition) noteRecognitionRef.current = null;
+      try { recognition.abort(); } catch { /* Already stopped. */ }
+    };
+  }, [isOpen, isAr]);
+
+  const toggleNoteRecording = () => {
+    if (noteActiveRef.current) { stopNoteRecording(); return; }
+    const recognition = noteRecognitionRef.current;
+    if (!recognition) { setNoteSpeechError(t.speechNotSupported); return; }
+    if (description.length >= 150) {
+      setNoteSpeechError(isAr ? 'وصلت للحد الأقصى للملاحظة.' : 'The note has reached its character limit.');
+      return;
+    }
+    noteBaseRef.current = description.trim();
+    noteLatestRef.current = '';
+    setNoteSpeechError('');
+    noteActiveRef.current = true;
+    noteAcceptResultsRef.current = true;
+    setNoteRecording(true);
+    try { recognition.start(); }
+    catch {
+      noteActiveRef.current = false;
+      setNoteRecording(false);
+      setNoteSpeechError(isAr ? 'تعذر تشغيل الميكروفون. حاول مرة أخرى.' : 'Could not start the microphone. Please try again.');
+    }
+  };
 
   // Date and Time Fields
   const [date, setDate] = useState<string>(getCurrentLocalDate());
@@ -178,6 +284,7 @@ export function TransactionModal({
 
   const handleSave = async (e?: React.FormEvent) => {
     if (isSaving || retryingWithAi) return;
+    if (noteActiveRef.current) stopNoteRecording(true);
     if (e) e.preventDefault();
     setError('');
 
@@ -638,18 +745,28 @@ export function TransactionModal({
               <label className="text-xs font-bold text-slate-700 block">
                 {t.labelDescription}
               </label>
+              <div className="relative">
               <textarea
                 rows={3}
                 value={description}
                 maxLength={150}
-                onChange={(e) => setDescription(e.target.value.slice(0, 150))}
+                onChange={(e) => { if (noteActiveRef.current) stopNoteRecording(true); setDescription(e.target.value.slice(0, 150)); }}
                 placeholder={
                   selectedCategory
                     ? getCategoryDisplayName(selectedCategory)
                     : t.descPlaceholder
                 }
-                className="block w-full min-h-[88px] p-2.5 sm:p-3 rounded-2xl border bg-white text-xs font-semibold text-slate-800 placeholder:text-slate-400 focus:outline-hidden focus:border-emerald-500 shadow-2xs transition-all duration-300 resize-y whitespace-pre-wrap break-words border-slate-200"
+                className="block w-full min-h-[88px] p-2.5 sm:p-3 pb-12 rounded-2xl border bg-white text-xs font-semibold text-slate-800 placeholder:text-slate-400 focus:outline-hidden focus:border-emerald-500 shadow-2xs transition-all duration-300 resize-y whitespace-pre-wrap break-words border-slate-200"
               />
+              <button type="button" onClick={toggleNoteRecording}
+                aria-label={noteRecording ? (isAr ? 'إنهاء التسجيل' : 'Stop recording') : (isAr ? 'إضافة ملاحظة بالصوت' : 'Dictate note')}
+                aria-pressed={noteRecording}
+                title={noteRecording ? (isAr ? 'إنهاء التسجيل' : 'Stop recording') : (isAr ? 'إضافة ملاحظة بالصوت' : 'Dictate note')}
+                className={`absolute bottom-2 start-2 flex h-9 w-9 items-center justify-center rounded-full transition-colors ${noteRecording ? 'bg-red-500 text-white' : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'}`}>
+                {noteRecording ? <MicOff size={18} /> : <Mic size={18} />}
+              </button>
+              </div>
+              {noteSpeechError && <p role="alert" className="text-xs text-red-600">{noteSpeechError}</p>}
               <p aria-live="polite" className={`text-[11px] text-end font-semibold ${
                 150 - description.length <= 15 ? 'text-red-600' : 'text-slate-500'
               }`}>

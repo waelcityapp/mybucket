@@ -888,3 +888,7 @@ The transaction description field supports browser speech recognition in Arabic 
 ## Clarify guest demo and Basic signup
 
 The sign-in page distinguishes temporary sample data from Google signup. Guest sample data is described as in-memory and reset on refresh; Google signup explains the configured free Basic duration and that real user data is saved to the account for access across devices.
+
+## New account welcome and starting balances
+
+Eligible new Google accounts receive four starter accounts with EGP 1,000 each, created atomically only when no existing accounts or transactions are found. A server-owned marker prevents repeated initialization and records acknowledgement of the welcome message across devices. Existing users and financial reset continue through their existing setup flow. New accounts predating the feature cutoff are conservatively treated as existing users.

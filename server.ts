@@ -315,6 +315,11 @@ async function startServer() {
           const { updateFeedbackStatus } = await import('./server/analyzerFeedback');
           return res.json({ ok:true, data:await updateFeedbackStatus(payload) });
         }
+        case 'financial.firstRun':
+        case 'financial.firstRun.acknowledge': {
+          const { firstRunWelcome } = await import('./server/firstRunWelcome.js');
+          return res.json({ ok: true, data: await firstRunWelcome(user.uid, action === 'financial.firstRun.acknowledge') });
+        }
         case 'financial.transaction.create': {
           const { saveFinancialTransaction } = await import('./server/financialTransactions.js');
           return res.json({ ok: true, data: await saveFinancialTransaction(user.uid, payload) });

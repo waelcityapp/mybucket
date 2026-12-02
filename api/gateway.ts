@@ -389,6 +389,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         const subscription = await applyAffiliateCode(user.uid, payload.code);
         return res.status(200).json({ ok: true, data: { subscription } });
       }
+      case 'financial.firstRun':
+      case 'financial.firstRun.acknowledge': {
+        const { firstRunWelcome } = await import('../server/firstRunWelcome.js');
+        return res.status(200).json({ ok: true, data: await firstRunWelcome(user.uid, action === 'financial.firstRun.acknowledge') });
+      }
       case 'financial.transaction.create': {
         const { saveFinancialTransaction } = await import('../server/financialTransactions.js');
         return res.status(200).json({ ok: true, data: await saveFinancialTransaction(user.uid, payload) });

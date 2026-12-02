@@ -238,6 +238,8 @@ export default function App() {
   const [cloudTransactions, setCloudTransactions] = useState<Transaction[]>([]);
   const [financialLoaded, setFinancialLoaded] = useState({ accounts: false, transactions: false });
   const [needsInitialSetup, setNeedsInitialSetup] = useState(false);
+  const [welcomeState, setWelcomeState] = useState<'loading' | 'pending' | 'done' | 'legacy' | 'error'>('loading');
+  const [welcomeBusy, setWelcomeBusy] = useState(false);
   const initialSetupAttempt = useRef<{ signature: string; accounts: FinancialAccount[] } | null>(null);
   const [transactionReadError, setTransactionReadError] = useState(false);
   const lastUserId = useRef<string | null>(null);
@@ -506,6 +508,7 @@ export default function App() {
         setCloudTransactions([]);
         setFinancialLoaded({ accounts: false, transactions: false });
         setNeedsInitialSetup(false);
+        setWelcomeState('loading');
         initialSetupAttempt.current = null;
         setTransactionReadError(false);
         setUserSubscription(null);
@@ -730,6 +733,37 @@ export default function App() {
       document.removeEventListener('visibilitychange', refresh);
     };
   }, [userSubscription, trialSettingsReady, accessClock]);
+
+  useEffect(() => {
+    if (!authUser || !financialLoaded.accounts || !financialLoaded.transactions || transactionReadError) return;
+    let cancelled = false;
+    const run = async () => {
+      try {
+        const user = auth.currentUser;
+        if (!user || user.uid !== authUser.uid) return;
+        const response = await fetch('/api/gateway', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + await user.getIdToken() }, body: JSON.stringify({ action: 'financial.firstRun' }) });
+        const result = await response.json();
+        if (!response.ok || !result.ok || !['legacy', 'pending', 'done'].includes(result.data?.status)) throw new Error('first-run-failed');
+        if (!cancelled) setWelcomeState(result.data.status);
+      } catch { if (!cancelled) setWelcomeState('error'); }
+    };
+    void run();
+    return () => { cancelled = true; };
+  }, [authUser?.uid, financialLoaded.accounts, financialLoaded.transactions, transactionReadError]);
+
+  const finishWelcome = async (showGuide: boolean) => {
+    if (welcomeBusy || !authUser || auth.currentUser?.uid !== authUser.uid) return;
+    setWelcomeBusy(true);
+    try {
+      const token = await auth.currentUser.getIdToken();
+      const response = await fetch('/api/gateway', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify({ action: 'financial.firstRun.acknowledge' }) });
+      const result = await response.json();
+      if (!response.ok || !result.ok || result.data?.status !== 'done') throw new Error('ack-failed');
+      setWelcomeState('done');
+      if (showGuide) openGuide();
+    } catch { setToastMessage(lang === 'ar' ? 'تعذر حفظ اختيارك. تأكد من الاتصال وحاول مجددًا.' : 'Could not save your choice. Check your connection and try again.', true); }
+    finally { setWelcomeBusy(false); }
+  };
 
   // Google Login Handler
   const handleGoogleLogin = async () => {
@@ -1582,6 +1616,9 @@ export default function App() {
       </section>
     </div>;
   }
+  if (authUser && welcomeState === 'loading' && !transactionReadError) return null;
+  if (authUser && welcomeState === 'error') return <div dir={lang === 'ar' ? 'rtl' : 'ltr'} className="min-h-screen flex items-center justify-center p-5"><div className="space-y-3 text-center"><p>{lang === 'ar' ? 'تعذر تجهيز حسابك. تحقق من الاتصال وحاول مجددًا.' : 'Could not prepare your account. Check your connection and retry.'}</p><button className="rounded-xl bg-emerald-700 text-white px-4 py-2" onClick={() => window.location.reload()}>{lang === 'ar' ? 'إعادة المحاولة' : 'Retry'}</button></div></div>;
+  if (authUser && welcomeState === 'pending') return <div dir={lang === 'ar' ? 'rtl' : 'ltr'} className="min-h-screen bg-emerald-950/80 flex items-center justify-center p-4"><section role="dialog" aria-modal="true" aria-labelledby="welcome-title" className="w-full max-w-lg rounded-3xl bg-white p-6 sm:p-8 text-center shadow-xl"><div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700"><span className="text-3xl" aria-hidden="true">👛</span></div><h1 id="welcome-title" className="text-2xl font-black text-emerald-800">{lang === 'ar' ? 'أهلًا بك في My Bucket' : 'Welcome to My Bucket'}</h1><p className="mt-4 text-sm sm:text-base leading-7 font-semibold text-slate-700">{lang === 'ar' ? 'الأرصدة المعروضة افتراضية. يمكنك تعديلها براحتك أو تركها كما هي، وتغييرها في أي وقت من التطبيق.' : 'The displayed balances are examples. You can change them whenever you like or leave them as they are.'}</p><div className="mt-6 grid gap-3 sm:grid-cols-2"><button disabled={welcomeBusy} onClick={() => void finishWelcome(false)} className="min-h-12 rounded-xl bg-emerald-700 px-4 font-bold text-white disabled:opacity-50">{lang === 'ar' ? 'فهمت، ابدأ' : 'Got it, start'}</button><button disabled={welcomeBusy} onClick={() => void finishWelcome(true)} className="min-h-12 rounded-xl border border-emerald-700 px-4 font-bold text-emerald-700 disabled:opacity-50">{lang === 'ar' ? 'شرح استخدام التطبيق' : 'How to use the app'}</button></div></section></div>;
   const restartingFinancialSetup = window.location.pathname === '/accounts/setup';
   if (authUser && needsInitialSetup && financialLoaded.accounts) {
     // Signing out returns to the existing Google sign-in page without resetting the trial.

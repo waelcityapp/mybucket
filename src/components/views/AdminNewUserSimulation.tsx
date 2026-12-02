@@ -205,7 +205,7 @@ export function AdminNewUserSimulation({ lang, onExit, realOnboarding = false, g
             <p className="font-extrabold text-sm text-amber-950">{ar ? (sampleMode ? 'هذه مجرد بيانات تجريبية يمكنك تعديلها' : 'أنت تجرب حسابًا افتراضيًا فارغًا') : (sampleMode ? 'These are editable sample records' : 'You are testing an empty sample account')}</p>
             <p className="text-xs text-amber-900 leading-relaxed">
               {guestPreview
-                ? (ar ? 'جرّب تسجيل دخل أو مصروف وشوف تأثيره على الرصيد. البيانات هنا وهمية وبترجع لأصلها عند تحديث الصفحة.' : 'Try recording income or an expense and see the balance change. These records reset when you refresh.')
+                ? (ar ? 'جرّب تسجيل دخل أو مصروف وشوف تأثيره على الرصيد. البيانات هنا وهمية ومؤقتة؛ لا تُحفظ على جهازك أو حسابك، وتُعاد عند تحديث الصفحة.' : 'Try recording income or an expense and see the balance change. This sample data is temporary, is not saved to your device or account, and resets when you refresh.')
                 : realOnboarding
                 ? (ar ? 'جرّب تعديل الأرصدة وتسجيل دخل ومصروف. هذه بيانات للشرح فقط، ولن تُحفظ في حسابك، وتعود لأصلها عند تحديث الصفحة. تبدأ مدة تجربتك من تسجيل Google.' : 'Try balances, income and expenses. These are sample records, not saved to your account; a page refresh resets them. Your trial starts when you register with Google.')
                 : (ar ? 'كل التعديلات هنا مؤقتة في ذاكرة الصفحة فقط، ولا تؤثر على حساب الإدارة أو Firebase أو فترة اشتراكك.' : 'All changes stay in this page memory only; nothing affects your admin account, Firebase, or subscription.')}

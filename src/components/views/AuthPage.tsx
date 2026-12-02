@@ -61,8 +61,9 @@ export const AuthPage: React.FC<AuthPageProps> = ({ lang, basicTrialDays = null,
           </div>
           {onOpenDemo && <button type="button" onClick={onOpenDemo}
             className="min-h-11 w-full rounded-xl bg-emerald-100 px-4 text-sm font-extrabold text-emerald-950 sm:w-auto">
-            {isAr ? 'جرّب التطبيق بدون تسجيل' : 'Try without signing in'}
+            {isAr ? 'جرّب ببيانات نموذجية من غير تسجيل' : 'Try with sample data without signing in'}
           </button>}
+          {onOpenDemo && <p className="-mt-3 text-xs leading-5 text-emerald-100">{isAr ? 'البيانات النموذجية مؤقتة، ولا تُحفظ على جهازك أو حسابك، وتُعاد عند تحديث الصفحة.' : 'Sample data is temporary, is not saved to your device or account, and resets when you refresh.'}</p>}
           <button type="button" onClick={onOpenOffers} className="flex min-h-11 w-full items-center gap-2 rounded-xl border border-emerald-700 px-3 text-start text-sm font-bold hover:bg-emerald-900">
             <Gift className="size-4 shrink-0" aria-hidden="true" />
             {isAr ? 'وفّر مع My Bucket — تصفّح العروض' : 'Save with My Bucket — browse offers'}
@@ -70,15 +71,15 @@ export const AuthPage: React.FC<AuthPageProps> = ({ lang, basicTrialDays = null,
         </section>
 
         <section className="space-y-4 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-8">
-          <h2 className="text-xl font-black">{isAr ? 'ابدأ بحسابك' : 'Get started with your account'}</h2>
-          <p className="text-sm leading-6 text-slate-600 dark:text-slate-300">{isAr ? 'ادخل بحساب Google عشان تسجّل عملياتك وتتابعها من أجهزتك.' : 'Sign in with Google to record your own transactions and access them across your devices.'}</p>
+          <h2 className="text-xl font-black">{isAr ? 'سجّل بحساب Google وابدأ Basic مجانًا' : 'Sign in with Google and start Basic for free'}</h2>
+          <p className="text-sm leading-6 text-slate-600 dark:text-slate-300">{isAr ? 'ابدأ استخدامك الحقيقي بعد التسجيل، واستفد من فترة Basic المجانية.' : 'Start real use after signing up and enjoy the free Basic period.'}</p>
           <p className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm font-bold leading-6 text-emerald-950 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-100">
             <Gift className="mt-1 size-4 shrink-0" aria-hidden="true" />
             {basicTrialDays === null
-              ? (isAr ? 'لديك هدية! جرّب خطة Basic مجانًا بعد التسجيل.' : 'A gift for you! Try Basic for free when you sign up.')
+              ? (isAr ? 'سجّل وجرّب Basic مجانًا لمدة تُحدد من تاريخ التسجيل.' : 'Sign up to use Basic for free for the configured period, starting on registration.')
               : isAr
-                ? `لديك هدية! استخدم خطة Basic مجانًا لمدة ${new Intl.NumberFormat('ar-EG').format(basicTrialDays)} يومًا من التسجيل.`
-                : `A gift for you! Use Basic for free for ${basicTrialDays} days after signing up.`}
+                ? `استخدم خطة Basic مجانًا لمدة ${new Intl.NumberFormat('ar-EG').format(basicTrialDays)} يومًا من تاريخ التسجيل.`
+                : `Use Basic for free for ${basicTrialDays} days from registration.`}
           </p>
           {errorMsg && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm font-bold text-rose-800">{errorMsg}</p>}
           <button id="btn-auth-page-google" type="button" onClick={handleGoogleSignIn} disabled={isLoading}
@@ -93,7 +94,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ lang, basicTrialDays = null,
           </button>
           <p className="flex items-start gap-2 text-xs leading-5 text-slate-600 dark:text-slate-300">
             <ShieldCheck className="mt-0.5 size-4 shrink-0 text-emerald-700 dark:text-emerald-300" aria-hidden="true" />
-            {isAr ? 'بيانات الاستخدام الحقيقي اللي بتضيفها بتتحفظ في حسابك.' : 'The financial entries you add during real use are saved to your account.'}
+            {isAr ? 'بياناتك الحقيقية تُحفظ بأمان في حسابك، وتقدر توصل لها من أي جهاز وفي أي وقت.' : 'Your real data is saved securely to your account and is available from any device at any time.'}
           </p>
         </section>
       </main>

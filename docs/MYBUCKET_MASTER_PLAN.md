@@ -884,3 +884,7 @@ Monthly reports offer a collapsed weekly expenses chart. Buckets start on calend
 ## Voice entry for transaction notes
 
 The transaction description field supports browser speech recognition in Arabic or English, appending dictated text to the existing note while retaining its 150-character limit. Users can stop recording and edit the text before saving.
+
+## Clarify guest demo and Basic signup
+
+The sign-in page distinguishes temporary sample data from Google signup. Guest sample data is described as in-memory and reset on refresh; Google signup explains the configured free Basic duration and that real user data is saved to the account for access across devices.

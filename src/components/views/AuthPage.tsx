@@ -61,9 +61,9 @@ export const AuthPage: React.FC<AuthPageProps> = ({ lang, basicTrialDays = null,
           </div>
           {onOpenDemo && <button type="button" onClick={onOpenDemo}
             className="min-h-11 w-full rounded-xl bg-emerald-100 px-4 text-sm font-extrabold text-emerald-950 sm:w-auto">
-            {isAr ? 'جرّب ببيانات نموذجية من غير تسجيل' : 'Try with sample data without signing in'}
+            {isAr ? 'جرب مجانًا، بيانات تجريبية بدون تسجيل' : 'Try for free — demo data, no sign-in required'}
           </button>}
-          {onOpenDemo && <p className="-mt-3 text-xs leading-5 text-emerald-100">{isAr ? 'البيانات النموذجية مؤقتة، ولا تُحفظ على جهازك أو حسابك، وتُعاد عند تحديث الصفحة.' : 'Sample data is temporary, is not saved to your device or account, and resets when you refresh.'}</p>}
+          {onOpenDemo && <p className="-mt-3 text-xs leading-5 text-emerald-100">{isAr ? 'البيانات التجريبية مؤقتة، ولا تُحفظ على جهازك أو حسابك، وتُعاد عند تحديث الصفحة.' : 'Demo data is temporary, is not saved to your device or account, and resets when you refresh.'}</p>}
           <button type="button" onClick={onOpenOffers} className="flex min-h-11 w-full items-center gap-2 rounded-xl border border-emerald-700 px-3 text-start text-sm font-bold hover:bg-emerald-900">
             <Gift className="size-4 shrink-0" aria-hidden="true" />
             {isAr ? 'وفّر مع My Bucket — تصفّح العروض' : 'Save with My Bucket — browse offers'}

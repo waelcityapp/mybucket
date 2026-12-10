@@ -2,7 +2,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { getAdminApp, getAdminAuth, getAdminFirestore } from './firebaseAdmin.js';
 import { getDatabaseWithUrl } from 'firebase-admin/database';
 import { SubscriptionError } from './subscriptionService.js';
-import { stageFor, type TrialDurations } from '../src/config/subscriptionPolicy.js';
+import { addDays, stageFor, type TrialDurations } from '../src/config/subscriptionPolicy.js';
 import { activeGrant, grantFromAccess } from '../src/config/grantPolicy.js';
 import { readTrialSettings } from './trialSettings.js';
 import { readDirectoryPage, parseDirectoryFilter } from './directoryPage.js';
@@ -63,6 +63,10 @@ async function enrichDirectoryUsers(visible: DirectoryUser[]) {
     ]);
     for (let j = 0; j < batch.length; j++) {
       const sub = subscriptions[j].exists ? subscriptions[j].data() as SubscriptionInfo : undefined;
+      // Same start and current published duration used by the subscription service.
+      // Missing subscription documents use the registration date, without creating a document.
+      const trialStart = sub?.trialStartedAt || batch[j].createdAt || '';
+      const trialExpiresAt = Number.isFinite(Date.parse(trialStart)) ? addDays(trialStart, durations.basicDays) : null;
       const lastSeenDate = presence[j].data()?.lastSeenAt?.toDate?.();
       const lastSeenMs = lastSeenDate instanceof Date && Number.isFinite(lastSeenDate.getTime()) ? lastSeenDate.getTime() : null;
       const presenceAvailable = realtimePresence[j] !== null;
@@ -75,6 +79,8 @@ async function enrichDirectoryUsers(visible: DirectoryUser[]) {
       rows.push({
         ...batch[j],
         ...subscriptionLabel(sub, durations, batch[j].createdAt),
+        trialExpiresAt,
+        totalTrialDays: durations.basicDays,
         grant: activeGrant(grantFromAccess(accesses[j].exists ? accesses[j].data() || null : null)),
         installed: installations[j].exists,
         lastSeenAt: sessions.length ? new Date().toISOString() : currentLastSeen ? new Date(currentLastSeen).toISOString() : lastSeenMs === null ? null : new Date(lastSeenMs).toISOString(),

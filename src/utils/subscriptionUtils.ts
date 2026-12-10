@@ -19,7 +19,7 @@ export function isAllowedEmailDomain(email: string): boolean {
   return ALLOWED_EMAIL_DOMAINS.includes(domain);
 }
 
-function remainingDaysUntil(expiry: string | null | undefined, now: number): number {
+export function remainingDaysUntil(expiry: string | null | undefined, now: number): number {
   const timestamp = expiry ? Date.parse(expiry) : NaN;
   return Number.isFinite(timestamp) ? Math.max(0, Math.ceil((timestamp - now) / 86400000)) : 0;
 }

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertCircle, CheckCircle2, Download, RefreshCw, Search, ShieldBan, ShieldCheck, Trash2, Users, UserRoundCheck } from 'lucide-react';
 import { auth } from '../../lib/firebase';
 import type { Language } from '../../types';
+import { remainingDaysUntil } from '../../utils/subscriptionUtils';
 
 type AppUser = {
   uid: string;
@@ -16,6 +17,8 @@ type AppUser = {
   disabled: boolean;
   tier: 'paid' | 'trial' | 'free' | 'unknown';
   plan: string;
+  trialExpiresAt?: string | null;
+  totalTrialDays?: number;
   grant?: { plan: 'basic' | 'pro'; startsAt: string; endsAt: string } | null;
   installed: boolean;
 };
@@ -86,6 +89,14 @@ export function AdminAppUsersView({ lang, onOpenGrant }: { lang: Language; onOpe
   const [matchingCount, setMatchingCount] = useState<number | null>(null);
   const [showUsers, setShowUsers] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [expiryFilter, setExpiryFilter] = useState<'all' | 'week' | 'three' | 'expired' | 'paid'>('all');
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    if (!showUsers) return;
+    setNow(Date.now());
+    const timer = window.setInterval(() => setNow(Date.now()), 60_000);
+    return () => window.clearInterval(timer);
+  }, [showUsers]);
   const requestVersion = useRef(0);
   const searchAfterListOpened = useRef(false);
   const [filter, setFilter] = useState<'all' | 'paid' | 'trial_pro' | 'trial_basic' | 'free' | 'disabled' | 'installed'>('all');
@@ -189,7 +200,16 @@ export function AdminAppUsersView({ lang, onOpenGrant }: { lang: Language; onOpe
     } finally { setSyncing(false); }
   };
 
-  const filtered = data?.users || [];
+  const loaded = data?.users || [];
+  const filtered = loaded.filter(record => {
+    if (expiryFilter === 'all') return true;
+    if (expiryFilter === 'paid') return record.tier === 'paid';
+    if (record.grant || record.tier === 'paid' || record.tier === 'unknown') return false;
+    const end = Date.parse(record.trialExpiresAt || '');
+    if (!Number.isFinite(end)) return false;
+    if (expiryFilter === 'expired') return end <= now;
+    return end > now && remainingDaysUntil(record.trialExpiresAt, now) <= (expiryFilter === 'three' ? 3 : 7);
+  });
 
   const changeStatus = async (record: AppUser) => {
     if (workingUid) return;
@@ -286,7 +306,7 @@ export function AdminAppUsersView({ lang, onOpenGrant }: { lang: Language; onOpe
         <div className="mt-2 flex flex-wrap gap-2">
           <button type="button" disabled={loading || (period === 'custom' && (!from || !to))} onClick={() => void reload()} className="rounded-lg bg-emerald-700 px-3 py-2 font-bold text-white disabled:opacity-50">{ar ? 'احسب العدد' : 'Calculate count'}</button>
           <button type="button" disabled={loading || loadingMore || matchingCount === null || matchingCount === 0} onClick={() => void showList()} className="rounded-lg border border-emerald-200 bg-white px-3 py-2 font-bold text-emerald-800 disabled:opacity-50">{ar ? 'عرض المستخدمين' : 'Show users'}</button>
-          <button type="button" onClick={() => { invalidate(); setSearch(''); setFilter('all'); setPeriod('all'); setFrom(''); setTo(''); }} className="rounded-lg border border-slate-200 bg-white px-3 py-2 font-bold">{ar ? 'مسح الفلاتر' : 'Clear filters'}</button>
+          <button type="button" onClick={() => { invalidate(); setSearch(''); setFilter('all'); setExpiryFilter('all'); setPeriod('all'); setFrom(''); setTo(''); }} className="rounded-lg border border-slate-200 bg-white px-3 py-2 font-bold">{ar ? 'مسح الفلاتر' : 'Clear filters'}</button>
         </div>
         <p className="mt-2 text-[11px] text-slate-500">{ar ? 'فلاتر التجربة تصنّف الحساب حسب مدة التسجيل، ولا تثبت الخطة التي اختارها المستخدم. فلاتر الاشتراك قد تقرأ سجل اشتراك لكل حساب مطابق. «مسجّل كمدفوع» حالة اشتراك وليست إثبات دفع. المنح وتواريخ الدفع غير متاحة حتى تجهيز سجلاتها.' : 'Trial filters classify the account by registration duration, not the plan chosen by the user. Subscription filters may read one record per account. Recorded as paid is not proof of payment. Grants and payment dates are not available yet.'}</p>
       </div>
@@ -297,7 +317,20 @@ export function AdminAppUsersView({ lang, onOpenGrant }: { lang: Language; onOpe
       {!loading && loadingMore && !showUsers && <p role="status" className="rounded-xl bg-white p-5 text-center text-xs text-slate-500">{ar ? 'جارٍ البحث في المستخدمين...' : 'Searching users...'}</p>}
       {!loading && showUsers && data && (
         <>
-          <p className="text-[11px] text-slate-500">{ar ? 'المعروض:' : 'Showing:'} {filtered.length} {ar ? '· الأحدث أولًا · توقيت القاهرة' : '· newest first · Cairo time'}</p>
+          <div className="rounded-xl border border-emerald-100 bg-white p-3 text-xs text-slate-700">
+            <label className="flex flex-wrap items-center gap-2 font-bold">
+              {ar ? 'متابعة انتهاء التجربة' : 'Trial expiry follow-up'}
+              <select value={expiryFilter} onChange={e => setExpiryFilter(e.target.value as typeof expiryFilter)} className="rounded-lg border border-slate-200 bg-white px-2 py-2">
+                <option value="all">{ar ? 'الكل' : 'All'}</option>
+                <option value="week">{ar ? 'تنتهي خلال 7 أيام' : 'Ends within 7 days'}</option>
+                <option value="three">{ar ? 'تنتهي خلال 3 أيام' : 'Ends within 3 days'}</option>
+                <option value="expired">{ar ? 'انتهت التجربة ولا اشتراك نشط' : 'Trial ended, no active subscription'}</option>
+                <option value="paid">{ar ? 'مسجّل كمدفوع' : 'Recorded as paid'}</option>
+              </select>
+            </label>
+            <p className="mt-1 text-[11px] text-slate-500">{ar ? 'الفلتر يعمل على الحسابات المحمّلة فقط دون قراءات إضافية. اضغط عرض المزيد لإضافة حسابات أخرى.' : 'Filters loaded accounts only, with no additional reads. Load more to include other accounts.'}</p>
+          </div>
+          <p className="text-[11px] text-slate-500">{ar ? 'المعروض:' : 'Showing:'} {filtered.length} / {loaded.length} {ar ? '· الأحدث أولًا · توقيت القاهرة' : '· newest first · Cairo time'}</p>
           {filtered.length === 0 && !data.nextCursor && <p className="rounded-xl border border-slate-200 bg-white p-5 text-center text-xs text-slate-500">{ar ? 'لا يوجد مستخدمون يطابقون البحث.' : 'No users match your search.'}</p>}
           {filtered.length === 0 && data.nextCursor && <p className="text-xs text-slate-500">{ar ? 'لا توجد نتيجة في هذه الدفعة؛ اضغط عرض المزيد للمتابعة.' : 'No matches in this batch; load more to continue.'}</p>}
           <div className="space-y-2.5">
@@ -305,6 +338,10 @@ export function AdminAppUsersView({ lang, onOpenGrant }: { lang: Language; onOpe
               const isOwner = record.email.trim().toLowerCase() === 'waelvts@gmail.com';
               const activeConfirmation = confirmUid === record.uid;
               const activeDelete = deleteUid === record.uid;
+              const trialEnd = Date.parse(record.trialExpiresAt || '');
+              const trialDays = remainingDaysUntil(record.trialExpiresAt, now);
+              const showTrial = !record.grant && (record.tier === 'trial' || record.tier === 'free');
+              const progress = record.totalTrialDays ? Math.min(100, Math.max(0, (trialDays / record.totalTrialDays) * 100)) : null;
               return <article key={record.uid} className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0 flex-1">
@@ -318,6 +355,13 @@ export function AdminAppUsersView({ lang, onOpenGrant }: { lang: Language; onOpe
                     {record.online && <p className="mt-1 text-[11px] font-medium text-emerald-700">{ar ? 'الأجهزة المتصلة: ' : 'Connected devices: '}{(record.onlineDevices || []).map(device => deviceLabel(device, ar)).join(ar ? ' و' : ' and ')}</p>}
                     {(!record.grant || record.tier === 'paid') && <p className="mt-1 text-xs font-semibold text-slate-700">{accountPlan(record, ar)}</p>}
                     {record.grant && <p className="mt-1 text-xs font-bold text-emerald-800">{ar ? 'منحة مجانية' : 'Free grant'} · {record.grant.plan === 'pro' ? 'Pro' : 'Basic'} · {ar ? 'حتى' : 'through'} {new Intl.DateTimeFormat(ar ? 'ar-EG' : 'en-GB', { timeZone: 'Africa/Cairo', dateStyle: 'medium' }).format(new Date(Date.parse(record.grant.endsAt) - 1))}</p>}
+                    {showTrial && (Number.isFinite(trialEnd) ? <div className="mt-2 space-y-1">
+                      <p className={'text-sm font-black tabular-nums ' + (trialDays === 0 ? 'text-rose-700' : trialDays <= 7 ? 'text-amber-700' : 'text-emerald-700')}>
+                        {trialDays === 0 ? (ar ? 'انتهت الفترة التجريبية' : 'Trial ended') : (ar ? 'الأيام المتبقية: ' : 'Days remaining: ') + trialDays.toLocaleString(ar ? 'ar-EG' : 'en-GB')}
+                      </p>
+                      {progress !== null && <div aria-hidden="true" className="h-1.5 w-full max-w-48 overflow-hidden rounded-full bg-slate-100"><div className={'h-full rounded-full ' + (trialDays <= 7 ? 'bg-amber-500' : 'bg-emerald-600')} style={{ width: progress + '%' }}/></div>}
+                      <p className="text-[11px] text-slate-600">{ar ? 'تاريخ انتهاء التجربة: ' : 'Trial ends: '}{niceCairoDateTime(record.trialExpiresAt || null, ar)}</p>
+                    </div> : <p className="mt-1 text-[11px] text-slate-500">{ar ? 'تاريخ انتهاء التجربة غير متاح' : 'Trial expiry unavailable'}</p>)}
                     <p className="mt-1 text-[11px] text-slate-500">{ar ? 'إنشاء:' : 'Created:'} {niceDate(record.createdAt, ar)}</p>
                     <p className="mt-1 text-[11px] text-slate-500">{ar ? 'آخر ظهور:' : 'Last seen:'} {niceCairoDateTime(record.lastSeenAt, ar)} {record.online === false && record.lastSeenAt && <> · {deviceLabel(record.lastSeenDevice, ar)}</>} {ar ? '(توقيت القاهرة)' : '(Cairo time)'}</p>
                     {record.installed && <p className="mt-1 flex items-center gap-1 text-[11px] font-medium text-emerald-700"><CheckCircle2 className="h-3.5 w-3.5"/>{ar ? 'تم رصد نسخة مثبتة' : 'Installed-app usage reported'}</p>}

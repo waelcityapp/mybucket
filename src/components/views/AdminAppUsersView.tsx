@@ -19,6 +19,8 @@ type AppUser = {
   plan: string;
   trialExpiresAt?: string | null;
   totalTrialDays?: number;
+  paidExpiresAt?: string | null;
+  paidPlan?: 'basic' | 'pro' | null;
   grant?: { plan: 'basic' | 'pro'; startsAt: string; endsAt: string } | null;
   installed: boolean;
 };
@@ -44,8 +46,10 @@ async function requestAdmin(action: string, payload: Record<string, unknown> = {
   return result.data;
 }
 
-function accountPlan(record: AppUser, ar: boolean) {
+function accountPlan(record: AppUser, ar: boolean, now: number) {
   if (record.tier === 'paid') {
+    const paidEnd = Date.parse(record.paidExpiresAt || '');
+    if (Number.isFinite(paidEnd) && paidEnd <= now) return ar ? 'انتهى الاشتراك المدفوع' : 'Paid subscription ended';
     const unknown = record.plan.startsWith('Paid —');
     return ar ? 'مدفوع · ' + (unknown ? 'الخطة غير مسجلة' : record.plan) : 'Paid · ' + (unknown ? 'Plan not recorded' : record.plan);
   }
@@ -89,7 +93,7 @@ export function AdminAppUsersView({ lang, onOpenGrant }: { lang: Language; onOpe
   const [matchingCount, setMatchingCount] = useState<number | null>(null);
   const [showUsers, setShowUsers] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
-  const [expiryFilter, setExpiryFilter] = useState<'all' | 'week' | 'three' | 'expired' | 'paid'>('all');
+  const [expiryFilter, setExpiryFilter] = useState<'all' | 'week' | 'three' | 'expired' | 'paid' | 'paid_week' | 'paid_three' | 'paid_expired'>('all');
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     if (!showUsers) return;
@@ -203,8 +207,15 @@ export function AdminAppUsersView({ lang, onOpenGrant }: { lang: Language; onOpe
   const loaded = data?.users || [];
   const filtered = loaded.filter(record => {
     if (expiryFilter === 'all') return true;
-    if (expiryFilter === 'paid') return record.tier === 'paid';
-    if (record.grant || record.tier === 'paid' || record.tier === 'unknown') return false;
+    const paidEnd = Date.parse(record.paidExpiresAt || '');
+    const paidKnown = Number.isFinite(paidEnd);
+    const paidActive = paidKnown ? paidEnd > now : record.tier === 'paid';
+    if (expiryFilter === 'paid') return paidActive;
+    if (expiryFilter === 'paid_expired') return paidKnown && paidEnd <= now;
+    if (expiryFilter === 'paid_week' || expiryFilter === 'paid_three') {
+      return paidKnown && paidActive && remainingDaysUntil(record.paidExpiresAt, now) <= (expiryFilter === 'paid_three' ? 3 : 7);
+    }
+    if (record.grant || paidActive || record.tier === 'unknown') return false;
     const end = Date.parse(record.trialExpiresAt || '');
     if (!Number.isFinite(end)) return false;
     if (expiryFilter === 'expired') return end <= now;
@@ -319,13 +330,20 @@ export function AdminAppUsersView({ lang, onOpenGrant }: { lang: Language; onOpe
         <>
           <div className="rounded-xl border border-emerald-100 bg-white p-3 text-xs text-slate-700">
             <label className="flex flex-wrap items-center gap-2 font-bold">
-              {ar ? 'متابعة انتهاء التجربة' : 'Trial expiry follow-up'}
+              {ar ? 'متابعة التجارب والاشتراكات' : 'Trial and subscription follow-up'}
               <select value={expiryFilter} onChange={e => setExpiryFilter(e.target.value as typeof expiryFilter)} className="rounded-lg border border-slate-200 bg-white px-2 py-2">
                 <option value="all">{ar ? 'الكل' : 'All'}</option>
-                <option value="week">{ar ? 'تنتهي خلال 7 أيام' : 'Ends within 7 days'}</option>
-                <option value="three">{ar ? 'تنتهي خلال 3 أيام' : 'Ends within 3 days'}</option>
-                <option value="expired">{ar ? 'انتهت التجربة ولا اشتراك نشط' : 'Trial ended, no active subscription'}</option>
-                <option value="paid">{ar ? 'مسجّل كمدفوع' : 'Recorded as paid'}</option>
+                <optgroup label={ar ? 'الفترة التجريبية' : 'Free trial'}>
+                  <option value="week">{ar ? 'التجربة تنتهي خلال 7 أيام' : 'Trial ends within 7 days'}</option>
+                  <option value="three">{ar ? 'التجربة تنتهي خلال 3 أيام' : 'Trial ends within 3 days'}</option>
+                  <option value="expired">{ar ? 'انتهت التجربة ولا اشتراك نشط' : 'Trial ended, no active subscription'}</option>
+                </optgroup>
+                <optgroup label={ar ? 'الاشتراكات المدفوعة' : 'Paid subscriptions'}>
+                  <option value="paid">{ar ? 'مسجّل كمدفوع' : 'Recorded as paid'}</option>
+                  <option value="paid_week">{ar ? 'الاشتراك ينتهي خلال 7 أيام' : 'Subscription ends within 7 days'}</option>
+                  <option value="paid_three">{ar ? 'الاشتراك ينتهي خلال 3 أيام' : 'Subscription ends within 3 days'}</option>
+                  <option value="paid_expired">{ar ? 'اشتراك انتهى ولم يُجدد' : 'Expired subscription, not renewed'}</option>
+                </optgroup>
               </select>
             </label>
             <p className="mt-1 text-[11px] text-slate-500">{ar ? 'الفلتر يعمل على الحسابات المحمّلة فقط دون قراءات إضافية. اضغط عرض المزيد لإضافة حسابات أخرى.' : 'Filters loaded accounts only, with no additional reads. Load more to include other accounts.'}</p>
@@ -340,7 +358,12 @@ export function AdminAppUsersView({ lang, onOpenGrant }: { lang: Language; onOpe
               const activeDelete = deleteUid === record.uid;
               const trialEnd = Date.parse(record.trialExpiresAt || '');
               const trialDays = remainingDaysUntil(record.trialExpiresAt, now);
-              const showTrial = !record.grant && (record.tier === 'trial' || record.tier === 'free');
+              const paidEnd = Date.parse(record.paidExpiresAt || '');
+              const paidDays = remainingDaysUntil(record.paidExpiresAt, now);
+              const paidKnown = Number.isFinite(paidEnd);
+              const showPaid = paidKnown || record.tier === 'paid';
+              const paidActive = paidKnown ? paidEnd > now : record.tier === 'paid';
+              const showTrial = !record.grant && !paidActive && (record.tier === 'trial' || record.tier === 'free' || Number.isFinite(trialEnd));
               const progress = record.totalTrialDays ? Math.min(100, Math.max(0, (trialDays / record.totalTrialDays) * 100)) : null;
               return <article key={record.uid} className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs">
                 <div className="flex flex-wrap items-start justify-between gap-2">
@@ -353,8 +376,16 @@ export function AdminAppUsersView({ lang, onOpenGrant }: { lang: Language; onOpe
                     </div>
                     <p className="mt-0.5 break-all text-xs text-slate-600" dir="ltr">{record.email || '—'}</p>
                     {record.online && <p className="mt-1 text-[11px] font-medium text-emerald-700">{ar ? 'الأجهزة المتصلة: ' : 'Connected devices: '}{(record.onlineDevices || []).map(device => deviceLabel(device, ar)).join(ar ? ' و' : ' and ')}</p>}
-                    {(!record.grant || record.tier === 'paid') && <p className="mt-1 text-xs font-semibold text-slate-700">{accountPlan(record, ar)}</p>}
+                    {(!record.grant || record.tier === 'paid') && <p className="mt-1 text-xs font-semibold text-slate-700">{accountPlan(record, ar, now)}</p>}
                     {record.grant && <p className="mt-1 text-xs font-bold text-emerald-800">{ar ? 'منحة مجانية' : 'Free grant'} · {record.grant.plan === 'pro' ? 'Pro' : 'Basic'} · {ar ? 'حتى' : 'through'} {new Intl.DateTimeFormat(ar ? 'ar-EG' : 'en-GB', { timeZone: 'Africa/Cairo', dateStyle: 'medium' }).format(new Date(Date.parse(record.grant.endsAt) - 1))}</p>}
+                    {showPaid && (paidKnown ? <div className="mt-2 space-y-1">
+                      <p className={'text-sm font-black tabular-nums ' + (paidDays === 0 ? 'text-rose-700' : paidDays <= 7 ? 'text-amber-700' : 'text-emerald-700')}>
+                        {paidDays === 0 ? (ar ? 'انتهى الاشتراك المدفوع ولم يُجدد' : 'Paid subscription ended, not renewed') : (ar ? 'الأيام المتبقية للاشتراك: ' : 'Subscription days remaining: ') + paidDays.toLocaleString(ar ? 'ar-EG' : 'en-GB')}
+                      </p>
+                      {record.paidPlan && paidDays === 0 && <p className="text-[11px] text-slate-600">{ar ? 'آخر خطة مدفوعة: ' : 'Last paid plan: '}{record.paidPlan === 'basic' ? 'Basic' : 'Pro'}</p>}
+                      {paidDays > 0 && <div aria-hidden="true" className="h-1.5 w-full max-w-48 overflow-hidden rounded-full bg-slate-100"><div className={'h-full rounded-full ' + (paidDays <= 7 ? 'bg-amber-500' : 'bg-emerald-600')} style={{ width: Math.min(100, paidDays / 30 * 100) + '%' }}/></div>}
+                      <p className="text-[11px] text-slate-600">{ar ? 'تاريخ انتهاء الاشتراك: ' : 'Subscription ends: '}{niceCairoDateTime(record.paidExpiresAt || null, ar)}</p>
+                    </div> : <p className="mt-1 text-[11px] text-slate-500">{ar ? 'تاريخ انتهاء الاشتراك غير متاح' : 'Subscription expiry unavailable'}</p>)}
                     {showTrial && (Number.isFinite(trialEnd) ? <div className="mt-2 space-y-1">
                       <p className={'text-sm font-black tabular-nums ' + (trialDays === 0 ? 'text-rose-700' : trialDays <= 7 ? 'text-amber-700' : 'text-emerald-700')}>
                         {trialDays === 0 ? (ar ? 'انتهت الفترة التجريبية' : 'Trial ended') : (ar ? 'الأيام المتبقية: ' : 'Days remaining: ') + trialDays.toLocaleString(ar ? 'ar-EG' : 'en-GB')}

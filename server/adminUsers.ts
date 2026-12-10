@@ -81,6 +81,8 @@ async function enrichDirectoryUsers(visible: DirectoryUser[]) {
         ...subscriptionLabel(sub, durations, batch[j].createdAt),
         trialExpiresAt,
         totalTrialDays: durations.basicDays,
+        paidExpiresAt: sub?.isPaid === true && typeof sub.paidExpiresAt === 'string' && Number.isFinite(Date.parse(sub.paidExpiresAt)) ? sub.paidExpiresAt : null,
+        paidPlan: sub?.isPaid === true ? (sub.paidPlan === 'basic' ? 'basic' : 'pro') : null,
         grant: activeGrant(grantFromAccess(accesses[j].exists ? accesses[j].data() || null : null)),
         installed: installations[j].exists,
         lastSeenAt: sessions.length ? new Date().toISOString() : currentLastSeen ? new Date(currentLastSeen).toISOString() : lastSeenMs === null ? null : new Date(lastSeenMs).toISOString(),

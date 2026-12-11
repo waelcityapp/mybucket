@@ -1,3 +1,4 @@
+import { adminDate } from '../utils/adminDateTime';
 import { aiDisplayText } from '../utils/aiDisplayText';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Activity, AlertCircle, RefreshCw, ExternalLink, Wifi, WifiOff, Clock3, DollarSign } from 'lucide-react';
@@ -207,11 +208,11 @@ export const AdminAiUsageCard: React.FC<AdminAiUsageCardProps> = ({ lang = 'ar',
           {diagnosing ? (ar ? 'جاري الفحص...' : 'Checking...') : (ar ? 'فحص الآن' : 'Check now')}
         </button>
       </div>
-      {settings?.lastSuccessAt && <p className="text-[11px] text-slate-600">
-        {ar ? 'آخر استجابة ناجحة على الخادم:' : 'Last confirmed server response:'} <span dir="ltr" className="inline-block">{new Date(settings.lastSuccessAt).toLocaleString(ar ? 'ar-EG' : 'en-US')}</span>
+      {settings?.lastSuccessAt && <p className="text-sm leading-6 font-semibold text-slate-700">
+        {ar ? 'آخر استجابة ناجحة على الخادم:' : 'Last confirmed server response:'} <span className="font-semibold">{adminDate(settings.lastSuccessAt, ar, true)}</span>
         <span dir="ltr" className="ms-1 inline-block">({modelLabel(settings.lastSuccessModel)})</span>
       </p>}
-      {lastCheckAt && <p className="text-[11px] text-slate-500">{ar ? 'آخر فحص من هذه الصفحة:' : 'Last test from this page:'} {new Date(lastCheckAt).toLocaleString(ar ? 'ar-EG' : 'en-US')}</p>}
+      {lastCheckAt && <p className="text-sm leading-6 font-semibold text-slate-700">{ar ? 'آخر فحص من هذه الصفحة:' : 'Last test from this page:'} {adminDate(lastCheckAt, ar, true)}</p>}
       <p className="text-[11px] text-slate-500">{ar ? 'حالة الاتصال ليست مراقبة لحظية مستمرة؛ الأخضر يعني نجاح آخر اختبار، وليس ضمانًا لاستمرار الخدمة.' : 'This is not continuous monitoring. Green means the latest test succeeded, not guaranteed uptime.'}</p>
     </div>
     <div className="rounded-xl border border-slate-200 bg-white p-3 space-y-3">

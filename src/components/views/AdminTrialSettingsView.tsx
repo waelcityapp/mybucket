@@ -1,3 +1,4 @@
+import { adminDate } from '../../utils/adminDateTime';
 import { useEffect, useState } from 'react';
 import { auth } from '../../lib/firebase';
 import type { Language } from '../../types';
@@ -55,7 +56,7 @@ export function AdminTrialSettingsView({ lang }: { lang: Language }) {
     if (!historyOpen) void loadHistory();
     setHistoryOpen(open => !open);
   };
-  const renderDate = (date: string) => new Date(date).toLocaleString(ar ? 'ar-EG' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' });
+  const renderDate = (date: string) => adminDate(date, ar, true);
 
   useEffect(() => {
     let active = true;
@@ -95,7 +96,7 @@ export function AdminTrialSettingsView({ lang }: { lang: Language }) {
     {error && <p role="alert" className="text-sm text-rose-700 break-words">{error}</p>}
     {success && <p role="status" className="text-sm text-emerald-700">{success}</p>}
     <button type="button" disabled={!value || !changed || !valid || !confirm || busy} onClick={save} className="rounded-xl px-5 py-2.5 bg-emerald-700 text-white font-bold text-sm disabled:opacity-40">{busy ? (ar ? 'جارٍ الحفظ...' : 'Saving...') : (ar ? 'حفظ وتطبيق على الجميع' : 'Save for all users')}</button>
-    {value?.updatedAt && <button type="button" onClick={toggleHistory} aria-expanded={historyOpen} className="text-xs text-emerald-800 underline underline-offset-2 hover:text-emerald-950 text-start">{ar ? 'آخر تعديل: ' : 'Last update: '}{renderDate(value.updatedAt)} — {ar ? 'عرض ما تغيّر' : 'View changes'}</button>}
+    {value?.updatedAt && <button type="button" onClick={toggleHistory} aria-expanded={historyOpen} className="text-sm font-semibold leading-6 text-emerald-800 underline underline-offset-2 hover:text-emerald-950 text-start">{ar ? 'آخر تعديل: ' : 'Last update: '}{renderDate(value.updatedAt)} — {ar ? 'عرض ما تغيّر' : 'View changes'}</button>}
     <div className="border-t border-slate-100 pt-3 space-y-3">
       <button type="button" onClick={toggleHistory} aria-expanded={historyOpen} className="text-sm font-bold text-emerald-800 hover:text-emerald-950 underline underline-offset-2">{historyOpen ? (ar ? 'إخفاء سجل التعديلات' : 'Hide change history') : (ar ? 'عرض سجل التعديلات' : 'View change history')}</button>
       {historyOpen && <div className="space-y-3" aria-label={ar ? 'سجل تعديلات الاشتراكات' : 'Subscription changes history'}>
@@ -107,7 +108,7 @@ export function AdminTrialSettingsView({ lang }: { lang: Language }) {
           {history.map(change => {
             return <div key={change.id} className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 space-y-2">
               <div className="flex items-center justify-between gap-3">
-                <p className="text-xs font-extrabold text-slate-800">{renderDate(change.timestamp)}</p>
+                <p className="text-sm leading-6 font-extrabold text-slate-800">{renderDate(change.timestamp)}</p>
                 <button type="button" disabled={Boolean(archivingId)} onClick={() => setArchivePendingId(id => id === change.id ? null : change.id)} className="text-xs font-bold text-rose-700 underline underline-offset-2 disabled:opacity-50">{ar ? 'إزالة من السجل' : 'Hide entry'}</button>
               </div>
               {archivePendingId === change.id && <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 space-y-2">

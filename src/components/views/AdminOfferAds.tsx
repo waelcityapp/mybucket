@@ -1,3 +1,4 @@
+import { adminDate } from '../../utils/adminDateTime';
 import { cairoAdTransferTime, normalizeAdTransferReference, isPaidAdPrice, MAX_AD_DAILY_PRICE_EGP, type PaidAdPrices } from '../../utils/adCheckout';
 import { useEffect, useState } from 'react';
 import { type OfferCategorySettings, type FreeOfferPolicy, type OfferAdEditReview, type OfferAdStatus, type ReviewOfferAd, type VipPushCampaign } from '../../data/offerAds';
@@ -80,8 +81,8 @@ function AdEditRequests({ lang, categories }: { lang: Language; categories: Offe
     {!loadError && requests?.length === 0 && <p className="text-sm">{ar ? 'مفيش طلبات تعديل قيد المراجعة.' : 'No edit requests awaiting review.'}</p>}
     {message && <p role={message.error ? 'alert' : 'status'} className={message.error ? 'text-sm text-rose-700 dark:text-rose-300' : 'text-sm'}>{message.text}</p>}
     {requests?.map(request => <article key={request.requestId} className="space-y-3 rounded-xl border border-slate-200 p-3 dark:border-slate-700">
-      <p className="text-xs font-bold">{request.original.tier === 'vip' ? 'VIP' : request.original.tier === 'featured'
-        ? (ar ? 'مميز' : 'Featured') : (ar ? 'مجاني' : 'Free')} · {new Date(request.submittedAt).toLocaleString(ar ? 'ar-EG' : 'en-GB', { timeZone: 'Africa/Cairo' })}</p>
+      <p className="text-sm leading-6 font-bold">{request.original.tier === 'vip' ? 'VIP' : request.original.tier === 'featured'
+        ? (ar ? 'مميز' : 'Featured') : (ar ? 'مجاني' : 'Free')} · {adminDate(request.submittedAt, ar, true)}</p>
       <div className="grid gap-3 lg:grid-cols-2">
         {[request.original, request.proposed].map((ad, index) => {
           const category = categories?.find(item => item.id === ad.categorySlug);
@@ -418,7 +419,7 @@ export function AdminOfferAds({ lang }: { lang: Language }) {
   };
 
   const labels = { pending: ar ? 'بانتظار الموافقة' : 'Pending', approved: ar ? 'المقبولة' : 'Approved', rejected: ar ? 'المرفوضة' : 'Rejected' };
-  const date = (value: number) => new Date(value).toLocaleString(ar ? 'ar-EG' : 'en-GB', { timeZone: 'Africa/Cairo' });
+  const date = (value: number) => adminDate(value, ar, true);
   const button = 'min-h-11 rounded-xl px-3 text-sm font-bold disabled:opacity-50';
   const reviewed = status !== 'pending';
   const hasHiddenAds = reviewed && Boolean(ads?.some(ad => hiddenAds.has(ad.id)));
@@ -545,8 +546,8 @@ export function AdminOfferAds({ lang }: { lang: Language }) {
         <AdCreativeCard lang={lang} title={ad.title} description={ad.description} merchant={ad.merchant} contact={ad.contact}
           mediaUrl={ad.media?.url} mediaType={ad.media?.type} poster={ad.media?.poster} />
         <dl className="space-y-1 text-xs text-slate-600">
-          <div><dt className="inline font-bold">{ar ? 'وصل في' : 'Received'} </dt><dd className="inline">{date(ad.submittedAt)}</dd></div>
-          {(status === 'approved' || (ad.payment && !ad.vipDurationDays)) && <div><dt className="inline font-bold">{ar ? 'مدة النشر بتوقيت القاهرة' : 'Publication window, Cairo time'} </dt><dd className="inline">{date(ad.startsAt)} — {date(ad.endsAt)}</dd></div>}
+          <div className="text-sm leading-6 font-semibold"><dt className="inline font-bold">{ar ? 'وصل في' : 'Received'} </dt><dd className="inline">{date(ad.submittedAt)}</dd></div>
+          {(status === 'approved' || (ad.payment && !ad.vipDurationDays)) && <div className="text-sm leading-6 font-semibold"><dt className="inline font-bold">{ar ? 'مدة النشر بتوقيت القاهرة' : 'Publication window, Cairo time'} </dt><dd className="inline">{date(ad.startsAt)} — {date(ad.endsAt)}</dd></div>}
           {ad.vipDurationDays && status === 'pending' && <div>
             <dt className="inline font-bold">{ar ? 'عدد أيام النشر المطلوبة' : 'Requested publication days'} </dt>
             <dd className="inline">{ad.vipDurationDays} {ar ? (ad.vipDurationDays === 1 ? 'يوم' : 'أيام') : 'days'}</dd>

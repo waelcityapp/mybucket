@@ -3,6 +3,17 @@ import { CalendarDays, Eye, EyeOff, ArrowUpRight, TrendingUp, TrendingDown, Info
 import { FinancialAccount, Transaction, Language } from '../types';
 import { formatAccountBalance } from '../utils/formatBalance';
 
+import { spendingRatio } from '../utils/spendingRatio';
+
+const meterColors = {
+  green: 'bg-emerald-300',
+  yellow: 'bg-yellow-300',
+  orange: 'bg-orange-400',
+  red: 'bg-red-400',
+};
+
+type Indicator = 'income' | 'balance' | 'distribution';
+
 interface HomeFinancialOverviewProps {
   accounts: FinancialAccount[];
   transactions: Transaction[];
@@ -146,6 +157,18 @@ export function HomeFinancialOverview({
   const currencyLabel = isAr && primaryCurrency === 'EGP' ? 'ج.م' : primaryCurrency;
   const percent = (value: number) => new Intl.NumberFormat(isAr ? 'ar-EG' : 'en-US', { maximumFractionDigits: 1 }).format(value);
 
+  const indicatorKey = 'mybucket_indicator_' + (userId || 'guest');
+  const [indicator, setIndicator] = useState<Indicator>(() => {
+    const stored = simulation ? null : localStorage.getItem(indicatorKey);
+    return stored === 'balance' || stored === 'distribution' ? stored : 'income';
+  });
+  const byIncome = indicator === 'income';
+  const ratio = spendingRatio(monthlyComparison.expense, byIncome ? monthlyComparison.income : primaryTotal);
+  const difference = Math.round((monthlyComparison.income - monthlyComparison.expense) * 100) / 100;
+  const differenceLabel = difference < 0
+    ? (isAr ? 'تجاوزت دخل الشهر بمقدار' : 'Over monthly income by')
+    : (isAr ? 'المتبقي من دخل الشهر' : 'Monthly income remaining');
+
   const monthBarsMax = Math.max(1, ...spendingSparklines.weekly);
   const todayBarsMax = Math.max(1, ...spendingSparklines.daily);
 
@@ -194,7 +217,7 @@ export function HomeFinancialOverview({
               <strong dir="ltr" style={amountSize(isBalanceHidden ? '••••' : formatNumber(monthlyComparison.income), 'clamp(16px, 4.5cqw, 21px)')} className="whitespace-nowrap font-black tabular-nums leading-tight text-white">{isBalanceHidden ? '••••' : formatNumber(monthlyComparison.income)}</strong>
               <span className="text-xs text-white/85">{currencyLabel}</span>
             </div>
-            {!isBalanceHidden && monthlyComparison.hasData && monthlyComparison.incomePct < 21 && <p className="text-xs font-bold text-emerald-100">{percent(monthlyComparison.incomePct)}%</p>}
+            {indicator === 'distribution' && !isBalanceHidden && monthlyComparison.incomePct < 21 && <p className="text-xs font-bold text-emerald-100">{percent(monthlyComparison.incomePct)}%</p>}
           </div>
           <div className="min-w-0 border-s border-white/25 ps-4">
             <div className="flex min-h-8 @min-[365px]:min-h-5 items-center gap-1 text-rose-100">
@@ -205,33 +228,66 @@ export function HomeFinancialOverview({
               <strong dir="ltr" style={amountSize(isBalanceHidden ? '••••' : formatNumber(monthlyComparison.expense), 'clamp(16px, 4.5cqw, 21px)')} className="whitespace-nowrap font-black tabular-nums leading-tight text-white">{isBalanceHidden ? '••••' : formatNumber(monthlyComparison.expense)}</strong>
               <span className="text-xs text-white/85">{currencyLabel}</span>
             </div>
-            {!isBalanceHidden && monthlyComparison.hasData && monthlyComparison.expensePct < 21 && <p className="text-xs font-bold text-rose-100">{percent(monthlyComparison.expensePct)}%</p>}
+            {indicator === 'distribution' && !isBalanceHidden && monthlyComparison.expensePct < 21 && <p className="text-xs font-bold text-rose-100">{percent(monthlyComparison.expensePct)}%</p>}
           </div>
         </div>
         {monthlyComparison.otherCurrency && <p className="mt-2 text-xs leading-4 text-white/85">{isAr ? 'المقارنة بعملة ' + primaryCurrency + ' فقط، دون تحويل العملات.' : 'Only ' + primaryCurrency + ' is compared; currencies are not combined.'}</p>}
-        <div className="flex mt-3 items-start gap-1.5 justify-between min-w-0">
-          <h3 className="text-[11px] @min-[660px]:text-sm font-extrabold leading-5 text-emerald-50">
-            {isAr ? 'نسبة الدخل والمصروفات هذا الشهر' : 'Income and expenses this month'}
-          </h3>
-          <span className="shrink-0 text-white" title={isAr ? 'تُحسب النسب من مجموع الدخل والمصروفات في الشهر، ولا تشمل التحويلات' : 'Percentages compare total income and expenses, excluding transfers'}>
-            <Info size={15} />
-          </span>
+        <div className="mt-3 flex items-center gap-2 border-t border-white/20 pt-2">
+          <select
+            aria-label={isAr ? 'اختيار المؤشر المالي' : 'Financial indicator'}
+            className="min-h-10 min-w-0 flex-1 rounded-xl border border-white/25 bg-white/10 px-2 text-xs font-bold text-white focus-visible:outline-2"
+            value={indicator}
+            onChange={event => {
+              const next = event.target.value as Indicator;
+              setIndicator(next);
+              if (!simulation) localStorage.setItem(indicatorKey, next);
+            }}>
+            <option className="bg-white text-emerald-950" value="income">{isAr ? 'المصروف من الدخل الشهري' : 'Spending vs monthly income'}</option>
+            <option className="bg-white text-emerald-950" value="balance">{isAr ? 'المصروف من الرصيد المتاح' : 'Spending vs available balance'}</option>
+            <option className="bg-white text-emerald-950" value="distribution">{isAr ? 'توزيع الدخل والمصروفات' : 'Income and expense split'}</option>
+          </select>
+          {indicator === 'distribution' && (
+            <span title={isAr ? 'النسب من مجموع دخل الشهر ومصروفاته دون التحويلات' : 'Shares of combined monthly income and expenses, excluding transfers'}>
+              <Info size={16} />
+            </span>
+          )}
         </div>
-        <div className="mt-1.5 flex h-5 w-full overflow-hidden rounded-full bg-slate-200" role="img"
-          aria-label={isBalanceHidden
-            ? (isAr ? 'تم إخفاء النسب المالية' : 'Financial percentages hidden')
-            : (isAr ? 'الدخل ' + percent(monthlyComparison.incomePct) + ' بالمائة، المصروفات ' + percent(monthlyComparison.expensePct) + ' بالمائة' : 'Income ' + percent(monthlyComparison.incomePct) + ' percent, expenses ' + percent(monthlyComparison.expensePct) + ' percent')}>
-          {!isBalanceHidden && monthlyComparison.hasData ? (
-            <>
-              <div style={{width: monthlyComparison.incomePct + '%'}} className="flex min-w-0 items-center justify-center bg-gradient-to-l from-emerald-200 to-emerald-300 text-[10px] sm:text-xs font-black text-slate-950">
-                {!isBalanceHidden && monthlyComparison.incomePct >= 21 ? percent(monthlyComparison.incomePct) + '%' : ''}
-              </div>
-              <div style={{width: monthlyComparison.expensePct + '%'}} className="flex min-w-0 items-center justify-center bg-gradient-to-l from-rose-200 to-rose-300 text-[10px] sm:text-xs font-black text-slate-950">
-                {!isBalanceHidden && monthlyComparison.expensePct >= 21 ? percent(monthlyComparison.expensePct) + '%' : ''}
-              </div>
-            </>
-          ) : <span className="m-auto text-[11px] text-slate-500">{isBalanceHidden ? (isAr ? 'الأرقام مخفية' : 'Amounts hidden') : (isAr ? 'لا توجد عمليات خلال الشهر' : 'No transactions this month')}</span>}
-        </div>
+        {isBalanceHidden ? (
+          <p className="mt-2 text-xs">{isAr ? 'الأرقام مخفية' : 'Amounts hidden'}</p>
+        ) : indicator === 'distribution' ? (
+          <div className="mt-1.5 flex h-5 w-full overflow-hidden rounded-full bg-slate-200" role="img"
+            aria-label={(isAr ? 'الدخل ' + percent(monthlyComparison.incomePct) + ' بالمائة، المصروفات ' + percent(monthlyComparison.expensePct) + ' بالمائة' : 'Income ' + percent(monthlyComparison.incomePct) + ' percent, expenses ' + percent(monthlyComparison.expensePct) + ' percent')}>
+            {monthlyComparison.hasData ? (
+              <>
+                <div style={{width: monthlyComparison.incomePct + '%'}} className="flex min-w-0 items-center justify-center bg-gradient-to-l from-emerald-200 to-emerald-300 text-[10px] sm:text-xs font-black text-slate-950">
+                  {monthlyComparison.incomePct >= 21 ? percent(monthlyComparison.incomePct) + '%' : ''}
+                </div>
+                <div style={{width: monthlyComparison.expensePct + '%'}} className="flex min-w-0 items-center justify-center bg-gradient-to-l from-rose-200 to-rose-300 text-[10px] sm:text-xs font-black text-slate-950">
+                  {monthlyComparison.expensePct >= 21 ? percent(monthlyComparison.expensePct) + '%' : ''}
+                </div>
+              </>
+            ) : <span className="m-auto text-[11px] text-slate-500">{(isAr ? 'لا توجد عمليات خلال الشهر' : 'No transactions this month')}</span>}
+          </div>
+        ) : ratio ? (
+          <div className="mt-2 space-y-2 text-xs" aria-live="polite">
+            <div className="flex flex-wrap items-center justify-between gap-1">
+              <span>{byIncome
+                ? (isAr ? 'استهلكت من دخل الشهر' : 'Monthly income spent')
+                : (isAr ? 'مصروف الشهر مقارنة برصيدك الحالي' : 'Monthly spending vs current balance')}</span>
+              <strong className="text-base tabular-nums">{percent(ratio.value)}%</strong>
+            </div>
+            <div className="h-2.5 overflow-hidden rounded-full bg-white/20" aria-hidden="true">
+              <div className={'h-full rounded-full ' + meterColors[ratio.tone]} style={{ width: ratio.width + '%' }} />
+            </div>
+            {byIncome && (
+              <p>{differenceLabel} <strong>{formatNumber(Math.abs(difference))} {currencyLabel}</strong></p>
+            )}
+          </div>
+        ) : (
+          <p className="mt-2 text-xs">{byIncome
+            ? (isAr ? 'سجّل دخلًا لهذا الشهر لعرض النسبة.' : 'Record income this month to see the percentage.')
+            : (isAr ? 'تظهر النسبة لما يكون الرصيد المتاح أكبر من صفر.' : 'The ratio requires a positive available balance.')}</p>
+        )}
         <div className="mt-3 flex gap-2">
           {onViewAccounts && (
             <button type="button" onClick={onViewAccounts}

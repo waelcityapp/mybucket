@@ -907,3 +907,6 @@ Combine the Basic trial and device sync benefit in one guest card. Keep the inst
 
 ### #350 — Home shortcuts preview
 Voice and text entry and the four quick actions follow the overview. Savings has a full-width shortcut below the actions and any active result. Plans and the guide sit above the partner banner. Pending approval.
+
+### #351 — Financial indicator preview
+Choose monthly expenses relative to income (default), available balance, or the original split. Store the choice locally per user. Pending approval.

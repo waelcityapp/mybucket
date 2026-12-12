@@ -1810,6 +1810,58 @@ export default function App() {
               userId={authUser?.uid}
             />
 
+            {/* Main financial input and its four actions stay together on all screen sizes. */}
+            <div className="space-y-2 sm:space-y-2.5">
+              {/* Primary voice and text input */}
+              <VoiceNaturalInput
+                accountUid={authUser?.uid}
+                lang={lang}
+                accounts={accounts}
+                categories={categories}
+                guestDemo={guestDemo}
+                userDailyUsage={dailyUsage}
+                userSubscription={userSubscription}
+                subscriptionExpired={currentTrialExpired}
+                onExpiredAttempt={showExpiredNotice}
+                onTransactionDraft={handleTransactionDraft}
+                onFinancialQuery={handleFinancialQuery}
+                onAICorrection={handleAICorrection}
+                onAiEntryUsed={handleAiEntryUsed}
+                onAiQueryUsed={handleAiQueryUsed}
+                onOpenManualAdd={() => handleOpenAddModal('expense')}
+              />
+
+              {/* Quick expense, income, transfer, and inquiry actions */}
+              <QuickActions
+                lang={lang}
+                onOpenAddModal={handleOpenAddModal}
+                onOpenSearchModal={() => navigateTab('search')}
+              />
+            </div>
+
+            {activeFinancialQueryResult && (
+              <FinancialQueryResultCard
+                result={activeFinancialQueryResult}
+                accounts={historicalAccounts}
+                lang={lang}
+                onClose={() => setActiveFinancialQueryResult(null)}
+              />
+            )}
+
+            <button type="button" onClick={openOffers}
+              className="flex w-full items-center gap-3 rounded-2xl border border-amber-300 bg-gradient-to-l from-amber-100 via-amber-50 to-yellow-100 px-3 py-3 text-start text-emerald-950 shadow-sm transition-colors hover:border-amber-500 focus-visible:outline-2 focus-visible:outline-emerald-700">
+              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-amber-300">
+                <ShoppingBag className="size-5" aria-hidden="true" />
+              </span>
+              <span className="min-w-0 flex-1 text-sm font-black sm:text-base">
+                {lang === 'ar' ? 'وفّر مع My Bucket' : 'Save with My Bucket'}
+              </span>
+              <span className="flex items-center gap-1 rounded-full bg-emerald-950 px-3 py-2 text-xs font-bold text-white">
+                {lang === 'ar' ? 'تصفّح العروض' : 'Browse offers'}
+                <ArrowRight className={lang === 'ar' ? 'size-4 rotate-180' : 'size-4'} aria-hidden="true" />
+              </span>
+            </button>
+
             {guestSessionLinks}
             {guestDemo && (
               <section className="flex flex-col gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 sm:flex-row sm:items-center sm:justify-between">
@@ -1840,69 +1892,6 @@ export default function App() {
               </section>
             )}
 
-            {/* Compact access shortcuts: subscriptions, guide, and savings offers. */}
-            <div className="grid min-w-0 grid-cols-3 gap-1.5 sm:gap-2">
-              <button type="button" onClick={() => openSubscriptionPage('subscription')}
-                className="flex min-w-0 min-h-[76px] flex-col items-center justify-center gap-1.5 rounded-2xl border border-emerald-200 bg-white px-1.5 py-2 text-center text-[10px] font-extrabold leading-tight text-emerald-900 shadow-sm transition-colors hover:bg-emerald-50 sm:min-h-[80px] sm:px-2 sm:text-xs">
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 sm:h-8 sm:w-8">
-                  <Tag className="h-4 w-4" />
-                </span>
-                <span className="min-w-0 break-words">{lang === 'ar' ? 'الاشتراكات' : 'Plans'}</span>
-              </button>
-              <button type="button" onClick={openGuide}
-                className="flex min-w-0 min-h-[76px] flex-col items-center justify-center gap-1.5 rounded-2xl border border-emerald-200 bg-white px-1.5 py-2 text-center text-[10px] font-extrabold leading-tight text-emerald-900 shadow-sm transition-colors hover:bg-emerald-50 sm:min-h-[80px] sm:px-2 sm:text-xs">
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 sm:h-8 sm:w-8">
-                  <BookOpen className="h-4 w-4" />
-                </span>
-                <span className="min-w-0 break-words">{lang === 'ar' ? 'دليل المستخدم' : 'User guide'}</span>
-              </button>
-              <button type="button" onClick={openOffers}
-                className="flex min-w-0 min-h-[76px] flex-col items-center justify-center gap-1.5 rounded-2xl border border-emerald-700 bg-emerald-600 px-1.5 py-2 text-center text-[10px] font-extrabold leading-tight text-white shadow-sm transition-colors hover:bg-emerald-700 sm:min-h-[80px] sm:px-2 sm:text-xs">
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white/20 text-white sm:h-8 sm:w-8">
-                  <ShoppingBag className="h-4 w-4" />
-                </span>
-                <span className="min-w-0 break-words">{lang === 'ar' ? 'وفّر مع My Bucket' : 'Save with My Bucket'}</span>
-              </button>
-            </div>
-
-            {/* Main financial input and its four actions stay together on all screen sizes. */}
-            <div className="space-y-2 sm:space-y-2.5">
-              {/* Primary voice and text input */}
-              <VoiceNaturalInput
-                accountUid={authUser?.uid}
-                lang={lang}
-                accounts={accounts}
-                categories={categories}
-                guestDemo={guestDemo}
-                userDailyUsage={dailyUsage}
-                userSubscription={userSubscription}
-                subscriptionExpired={currentTrialExpired}
-                onExpiredAttempt={showExpiredNotice}
-                onTransactionDraft={handleTransactionDraft}
-                onFinancialQuery={handleFinancialQuery}
-                onAICorrection={handleAICorrection}
-                onAiEntryUsed={handleAiEntryUsed}
-                onAiQueryUsed={handleAiQueryUsed}
-                onOpenManualAdd={() => handleOpenAddModal('expense')}
-              />
-
-              {/* Quick expense, income, transfer, and inquiry actions */}
-              <QuickActions 
-                lang={lang} 
-                onOpenAddModal={handleOpenAddModal} 
-                onOpenSearchModal={() => navigateTab('search')}
-              />
-            </div>
-
-            {activeFinancialQueryResult && (
-              <FinancialQueryResultCard
-                result={activeFinancialQueryResult}
-                accounts={historicalAccounts}
-                lang={lang}
-                onClose={() => setActiveFinancialQueryResult(null)}
-              />
-            )}
-
             {/* 4. "حساباتك" - Money Sources / Accounts Grid */}
             <MoneySources
               accounts={accounts}
@@ -1926,6 +1915,23 @@ export default function App() {
               onViewAll={() => navigateTab('transactions')}
               onDeleteTransaction={handleDeleteTransaction}
             />
+
+            <div className="grid min-w-0 grid-cols-2 gap-1.5 sm:gap-2">
+              <button type="button" onClick={() => openSubscriptionPage('subscription')}
+                className="flex min-w-0 min-h-[76px] flex-col items-center justify-center gap-1.5 rounded-2xl border border-emerald-200 bg-white px-1.5 py-2 text-center text-[10px] font-extrabold leading-tight text-emerald-900 shadow-sm transition-colors hover:bg-emerald-50 sm:min-h-[80px] sm:px-2 sm:text-xs">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 sm:h-8 sm:w-8">
+                  <Tag className="h-4 w-4" />
+                </span>
+                <span className="min-w-0 break-words">{lang === 'ar' ? 'الاشتراكات' : 'Plans'}</span>
+              </button>
+              <button type="button" onClick={openGuide}
+                className="flex min-w-0 min-h-[76px] flex-col items-center justify-center gap-1.5 rounded-2xl border border-emerald-200 bg-white px-1.5 py-2 text-center text-[10px] font-extrabold leading-tight text-emerald-900 shadow-sm transition-colors hover:bg-emerald-50 sm:min-h-[80px] sm:px-2 sm:text-xs">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 sm:h-8 sm:w-8">
+                  <BookOpen className="h-4 w-4" />
+                </span>
+                <span className="min-w-0 break-words">{lang === 'ar' ? 'دليل المستخدم' : 'User guide'}</span>
+              </button>
+            </div>
 
             {/* 6. Sponsored Promo Banner & Exclusive Deals Bar */}
             <PromoBanner

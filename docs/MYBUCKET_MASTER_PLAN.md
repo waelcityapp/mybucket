@@ -904,3 +904,6 @@ Move the overview below the greeting. Group balances and monthly comparisons in 
 
 ### #349 — Guest registration preview
 Combine the Basic trial and device sync benefit in one guest card. Keep the installation shortcut and remove the duplicate phone banner. Pending approval.
+
+### #350 — Home shortcuts preview
+Voice and text entry and the four quick actions follow the overview. Savings has a full-width shortcut below the actions and any active result. Plans and the guide sit above the partner banner. Pending approval.

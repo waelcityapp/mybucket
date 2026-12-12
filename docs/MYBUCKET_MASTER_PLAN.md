@@ -894,4 +894,7 @@ The sign-in page distinguishes temporary sample data from Google signup. Guest s
 Eligible new Google accounts receive four starter accounts with EGP 1,000 each, created atomically only when no existing accounts or transactions are found. A server-owned marker prevents repeated initialization and records acknowledgement of the welcome message across devices. Existing users and financial reset continue through their existing setup flow. New accounts predating the feature cutoff are conservatively treated as existing users.
 
 ### #346 — Landing page branch preview
-Arabic and English landing page with four illustrative examples and playback controls. Pending review before merge. No change to account data or authentication.
+Arabic and English landing page with four illustrative examples and playback controls. Approved and released to main. No change to account data or authentication.
+
+### #347 — Single preview branch
+Reuse `preview/admin-date-clarity` for every preview and keep it aligned with `main` between experiments. See AGENTS.md for the stable URL and release procedure.

@@ -5,6 +5,9 @@ These rules are mandatory for every conversation and every implementation in thi
 ## Repository and delivery
 
 - Repository: `waelcityapp/mybucket`.
+- Use `preview/admin-date-clarity` as the only preview branch across all conversations. Reuse it for every preview. Do not create additional preview branches.
+- Stable preview: https://mybucket-git-preview-admin-date-clarity-waelcityapps-projects.vercel.app/ (use /try for the guest demo).
+- Compare the remote preview with `main` before work. Fast-forward it when behind. Preserve unmerged work if the branches diverge. After an approved release, verify both branches point to the same commit. Never promote unapproved preview changes to production.
 - The project is pre-launch; approved work may be committed directly to `main`.
 - Before editing, inspect the latest `main` and state exactly which files will change.
 - Preserve unrelated code. Never replace `main` wholesale with an exported prototype or generated project.

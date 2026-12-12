@@ -1813,60 +1813,31 @@ export default function App() {
             {guestSessionLinks}
             {guestDemo && (
               <section className="flex flex-col gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 sm:flex-row sm:items-center sm:justify-between">
-                <div>
+                <div className="min-w-0">
                   <h2 className="text-sm font-extrabold text-emerald-950">
-                    {lang === 'ar' ? 'جرّب خطة Basic مجانًا' : 'Try Basic for free'}
-                  </h2>
-                  <p className="mt-1 text-sm leading-relaxed text-emerald-800">
-                    {guestBasicDays !== null
+                    {guestBasicDays !== null && guestBasicDays > 0
                       ? lang === 'ar'
-                        ? `خطة Basic متاحة مجانًا خلال أول ${new Intl.NumberFormat('ar-EG').format(guestBasicDays)} يومًا من التسجيل.`
-                        : `Basic is free during your first ${guestBasicDays} days after signing up.`
-                      : lang === 'ar' ? 'سجّل بحساب Google لبدء تجربتك المجانية.' : 'Sign in with Google to start your free trial.'}
+                        ? `جرّب Basic مجانًا لمدة ${guestBasicDays.toLocaleString('ar-EG')} يومًا من التسجيل`
+                        : `Try Basic free for ${guestBasicDays} days from sign-up`
+                      : lang === 'ar' ? 'احفظ بياناتك في حسابك' : 'Save your data to your account'}
+                  </h2>
+                  <p className="mt-1 flex items-center gap-1.5 text-xs leading-5 text-emerald-800">
+                    <Cloud className="size-4 shrink-0" aria-hidden="true" />
+                    {lang === 'ar' ? 'مزامنة فورية لبياناتك على كل أجهزتك بعد التسجيل' : 'Sync your data instantly across devices after signing in'}
                   </p>
                 </div>
-                <button type="button" onClick={handleGoogleLogin} className="min-h-11 shrink-0 rounded-xl bg-emerald-700 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-800">
-                  {lang === 'ar' ? 'ابدأ التجربة بحساب Google' : 'Start trial with Google'}
-                </button>
+                <div className="flex shrink-0 items-center gap-2">
+                  <button type="button" onClick={handleGoogleLogin}
+                    className="min-h-11 flex-1 rounded-xl bg-emerald-700 px-3 py-2 text-sm font-bold text-white hover:bg-emerald-800">
+                    {lang === 'ar' ? 'المتابعة بحساب Google' : 'Continue with Google'}
+                  </button>
+                  <button type="button" onClick={() => setIsMobileModalOpen(true)}
+                    className="grid size-11 shrink-0 place-items-center rounded-xl border border-emerald-200 bg-white text-emerald-800 hover:bg-emerald-100"
+                    title={t.mobileLinkTitle} aria-label={t.mobileLinkTitle}>
+                    <Smartphone className="size-5" aria-hidden="true" />
+                  </button>
+                </div>
               </section>
-            )}
-            {/* Quick Mobile & Google Account Banner (if not logged in) */}
-            {!authUser && (
-              <div className="bg-gradient-to-r from-emerald-50 via-teal-50 to-emerald-50 border border-emerald-200/80 rounded-2xl p-3 shadow-2xs flex items-center justify-between gap-2.5 animate-in fade-in">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-8 h-8 rounded-xl bg-emerald-500 text-white flex items-center justify-center shrink-0 shadow-xs">
-                    <Smartphone className="w-4 h-4" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="text-xs font-bold text-emerald-950 truncate">
-                      {lang === 'ar' ? 'تابع محفظتك من الموبايل 📱' : 'Track on your phone 📱'}
-                    </div>
-                    <div className="text-[11px] text-emerald-700 truncate">
-                      {lang === 'ar'
-                        ? 'سجّل بحساب Google لمزامنة فورية على جميع أجهزتك'
-                        : 'Sign in with Google to sync across all your devices'}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <button
-                    type="button"
-                    onClick={handleGoogleLogin}
-                    className="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-2xs transition-colors cursor-pointer"
-                  >
-                    {lang === 'ar' ? 'دخول بجوجل' : 'Sign in'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setIsMobileModalOpen(true)}
-                    className="p-1.5 rounded-xl bg-white border border-emerald-200 hover:bg-emerald-50 text-emerald-800 transition-colors cursor-pointer"
-                    title={t.mobileLinkTitle}
-                  >
-                    <Smartphone className="w-4 h-4 text-emerald-600" />
-                  </button>
-                </div>
-              </div>
             )}
 
             {/* Compact access shortcuts: subscriptions, guide, and savings offers. */}

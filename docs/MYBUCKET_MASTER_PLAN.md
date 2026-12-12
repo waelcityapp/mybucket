@@ -901,3 +901,6 @@ Reuse `preview/admin-date-clarity` for every preview and keep it aligned with `m
 
 ### #348 — Financial overview preview
 Move the overview below the greeting. Group balances and monthly comparisons in a green card and show spending charts on mobile. Pending approval.
+
+### #349 — Guest registration preview
+Combine the Basic trial and device sync benefit in one guest card. Keep the installation shortcut and remove the duplicate phone banner. Pending approval.

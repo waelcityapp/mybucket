@@ -898,3 +898,6 @@ Arabic and English landing page with four illustrative examples and playback con
 
 ### #347 — Single preview branch
 Reuse `preview/admin-date-clarity` for every preview and keep it aligned with `main` between experiments. See AGENTS.md for the stable URL and release procedure.
+
+### #348 — Financial overview preview
+Move the overview below the greeting. Group balances and monthly comparisons in a green card and show spending charts on mobile. Pending approval.

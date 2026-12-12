@@ -1800,6 +1800,16 @@ export default function App() {
                 </div>
               )}
             </section>
+            <HomeFinancialOverview
+              accounts={accounts}
+              transactions={transactions}
+              lang={lang}
+              onViewTransactions={(period, currency) => navigateTab('transactions', { period, currency })}
+              onViewAccounts={() => navigateTab('accounts')}
+              onOpenCurrencyConverter={() => navigateTab('currency-converter')}
+              userId={authUser?.uid}
+            />
+
             {guestSessionLinks}
             {guestDemo && (
               <section className="flex flex-col gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 sm:flex-row sm:items-center sm:justify-between">
@@ -1921,17 +1931,6 @@ export default function App() {
                 onClose={() => setActiveFinancialQueryResult(null)}
               />
             )}
-
-            {/* Financial overview after the main actions */}
-            <HomeFinancialOverview
-              accounts={accounts}
-              transactions={transactions}
-              lang={lang}
-              onViewTransactions={(period, currency) => navigateTab('transactions', { period, currency })}
-              onViewAccounts={() => navigateTab('accounts')}
-              onOpenCurrencyConverter={() => navigateTab('currency-converter')}
-              userId={authUser?.uid}
-            />
 
             {/* 4. "حساباتك" - Money Sources / Accounts Grid */}
             <MoneySources
